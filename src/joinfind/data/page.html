@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>joinfind</title>
+<style>
+:root{--bay:#dfe3da;--rack:#26302b;--rack2:#313d37;--ink:#1a211d;--pale:#eef1ea;--soft:#a9b8ae;--new:#ffc531;--ok:#7fd6b0;--miss:#ff8d78}
+*{box-sizing:border-box}body{margin:0;background:var(--bay);color:var(--ink);font:17px/1.5 "Avenir Next","Century Gothic","URW Gothic","Nunito Sans",Verdana,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.02;letter-spacing:-.03em;margin:0 0 16px;max-width:15ch;font-weight:700}
+h2{font-size:clamp(23px,3.4vw,31px);line-height:1.15;letter-spacing:-.015em;margin:56px 0 8px}p{max-width:64ch;margin:0 0 16px}
+.rack{background:var(--rack);color:var(--pale);border-radius:6px;padding:20px 0 24px;position:relative;margin-top:20px}
+.bay{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,30%) minmax(0,1fr)}
+.bay svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.side:nth-of-type(1){grid-column:1}.side.keys{grid-column:3}
+.unit{background:var(--rack2);margin:0 0 10px;padding:9px 0 9px}.side .unit{border-radius:0 5px 5px 0}.keys .unit{border-radius:5px 0 0 5px}
+.unit h3{margin:0 16px 3px;font-size:14px;font-weight:700;color:var(--soft);overflow-wrap:anywhere}.keys h3{text-align:left}
+.jack{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:3px 10px 3px 16px;background:none;border:0;color:inherit;font:inherit;font-size:16px;text-align:left}
+button.jack{cursor:pointer}.keys .jack{flex-direction:row-reverse;justify-content:flex-end;padding:3px 16px 3px 10px}
+.jack span{overflow-wrap:anywhere;min-width:0;line-height:1.2}.jack i{flex:none;width:16px;height:16px;border-radius:50%;border:4px solid #8c9c92;background:#0d120f}
+.jack.on i{border-color:var(--c,#dfe6dc)}button.jack:hover span,button.jack[aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px}
+button.jack:focus-visible{outline:3px solid var(--new);outline-offset:-3px}
+path{fill:none;stroke-width:5;stroke-linecap:round}path.back{stroke:#0d120f;stroke-width:9;opacity:.6}path.missed{stroke-dasharray:3 10;stroke-width:4}.dim{opacity:.38}
+.note{margin:16px 16px 0;padding:14px 0 0;border-top:1px solid #56655c;min-height:128px}.note b{font-size:18px}.note ul{margin:6px 0 0;padding-left:20px}.note li{margin:2px 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0 16px 16px;font-size:15.5px}.key span::before{content:"";display:inline-block;width:26px;height:0;border-top:5px solid var(--c);margin-right:8px;vertical-align:middle;border-radius:3px}.key .m::before{border-top-style:dotted}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:12px}th,td{padding:10px 8px;text-align:right;border-bottom:1px solid #aeb8ad}th{font-size:14.5px;vertical-align:bottom}th:first-child,td:first-child{text-align:left;padding-left:0}tr.us{font-weight:700}
+.meter{display:block;height:10px;background:var(--rack);border-radius:2px;margin-top:5px}footer{margin-top:44px;font-size:15px}
+@media(max-width:640px){main{padding:26px 14px 44px}.rack{margin-left:-14px;margin-right:-14px;border-radius:0}.bay{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}.jack{font-size:15px;padding-left:12px}.unit h3{margin-left:12px}path{stroke-width:4}}
+</style></head><body><main>
+<h1>Which tables belong together?</h1>
+<p>A database often doesn't say how its tables connect. joinfind compares the names and the values, and plugs in the cables that are most likely right.</p>
+<h2>Seven files, no instructions</h2>
+<p>A made-up animal clinic, saved as seven separate CSV files. Pick a column on the left to see why it was plugged in there.</p>
+<div class="rack"><div class="bay" id="live"></div><div class="note" id="why" aria-live="polite"></div></div>
+<h2>A real one: cricket matches</h2>
+<p id="pastsay"></p>
+<div class="rack"><div class="key"><span style="--c:var(--ok)">declared, and found</span><span style="--c:var(--new)">found, never declared</span><span class="m" style="--c:var(--miss)">declared, and missed</span></div><div class="bay" id="past"></div></div>
+<h2>How often is it right?</h2>
+<p id="scoresay"></p>
+<div class="scroll"><table id="scores"></table></div>
+<p id="fair" style="margin-top:18px"></p>
+<footer>The clinic is invented. The cricket database is soccer_2016 from the BIRD benchmark (CC BY-SA 4.0). Only its table and column names are shown. The weights were fitted on other databases, and no language model is used.</footer>
+</main><script>
+const D=/*DATA*/null,$=id=>document.getElementById(id),C={new:'var(--new)',found:'var(--ok)',missed:'var(--miss)'};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function bay(box,links,pick){
+  const id=c=>c.join('\u0000'),left=new Map,right=new Map,put=(m,c)=>{if(!m.has(c[0]))m.set(c[0],new Map);m.get(c[0]).set(c[1],null)};
+  const order=[...new Set(links.map(l=>l.b[0]))];
+  const near=t=>{const r=links.filter(l=>l.a[0]==t).map(l=>order.indexOf(l.b[0]));return r.reduce((a,b)=>a+b,0)/r.length};
+  [...links].sort((x,y)=>near(x.a[0])-near(y.a[0])||order.indexOf(x.b[0])-order.indexOf(y.b[0])).forEach(l=>put(left,l.a));
+  const at=t=>{const k=[...left.keys()],r=links.filter(l=>l.b[0]==t).map(l=>k.indexOf(l.a[0]));return r.reduce((a,b)=>a+b,0)/r.length};
+  [...links].sort((x,y)=>at(x.b[0])-at(y.b[0])).forEach(l=>put(right,l.b));
+  const jacks={l:{},r:{}};
+  const side=(m,k)=>{const s=el('div','side'+(k=='r'?' keys':''));for(const[t,cs]of m){const u=el('div','unit');u.append(el('h3','',t));for(const c of cs.keys()){const j=el(pick&&k=='l'?'button':'div','jack on');j.append(el('span','',c),el('i'));u.append(j);jacks[k][id([t,c])]=j}s.append(u)}return s};
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');box.append(side(left,'l'),side(right,'r'),svg);
+  let on=null;
+  function draw(){const b=box.getBoundingClientRect();svg.replaceChildren();links.forEach((l,i)=>{const p=jacks.l[id(l.a)].lastChild.getBoundingClientRect(),q=jacks.r[id(l.b)].lastChild.getBoundingClientRect();
+    const x=p.x+p.width/2-b.x,y=p.y+p.height/2-b.y,u=q.x+q.width/2-b.x,v=q.y+q.height/2-b.y,w=(u-x)*.5,sag=18+(i*7)%20;
+    for(const k of['back',l.state]){const e=document.createElementNS(svg.namespaceURI,'path');e.setAttribute('d',`M${x} ${y}C${x+w} ${y+sag} ${u-w} ${v+sag} ${u} ${v}`);e.setAttribute('class',k+(on!=null&&on!=i?' dim':''));if(k!='back')e.style.stroke=C[l.state];svg.append(e)}
+    jacks.l[id(l.a)].style.setProperty('--c',C[l.state])})}
+  if(pick)links.forEach((l,i)=>{const j=jacks.l[id(l.a)];j.type='button';j.onclick=()=>{on=i;Object.values(jacks.l).forEach(o=>o.setAttribute('aria-pressed',o==j));pick(l);draw()}});
+  new ResizeObserver(draw).observe(box);document.fonts.ready.then(draw);if(pick)jacks.l[id(links[0].a)].click();else draw()}
+bay($('live'),D.live,l=>{const w=$('why');w.replaceChildren();w.append(el('b','',`${l.a.join('.')} goes to ${l.b.join('.')}, ${Math.round(l.sure*100)}% sure`));const u=el('ul');l.why.forEach(x=>u.append(el('li','',x[0].toUpperCase()+x.slice(1)+'.')));l.against.forEach(x=>u.append(el('li','','But '+x+'.')));w.append(u)});
+bay($('past'),D.past);
+const n=s=>D.past.filter(l=>l.state==s).length,b=D.scores.bird,j=b.joinfind,r=b['careful rule, values checked'],h=D.scores['bird, keys hidden'];
+$('pastsay').textContent=`The authors declared ${n('found')+n('missed')} links. joinfind found ${n('found')} of them and proposed ${n('new')} more that they had not written down. It missed ${n('missed')}, mostly columns such as Toss_Winner, whose name doesn't mention the Team table.`;
+$('scoresay').textContent=`${D.count} real databases, set aside while the tool was built. Their authors declared ${j.declared} links. The links were hidden, and each method had to propose them. F1 joins two questions in one number up to 1: how many links were found, and how many proposals were right.`;
+const names={'joinfind':'joinfind','joinfind, no values':'joinfind, names only','careful rule, values checked':'A careful hand-written rule, values checked','same name':'Same column name as a key','values only':'All values exist in the other column'};
+const T=$('scores');T.innerHTML='<thead><tr><th>Method</th><th>Proposed</th><th>Right</th><th>Share of links found</th><th>F1</th></tr></thead>';const tb=el('tbody');
+for(const k in names){const w=b[k],tr=el('tr',k=='joinfind'?'us':''),t=el('td','',names[k]),m=el('span','meter');m.style.width=w.f1*100+'%';t.append(m);tr.append(t,el('td','',w.proposed),el('td','',w.right),el('td','',Math.round(w.found*100)+'%'),el('td','',w.f1.toFixed(2)));tb.append(tr)}T.append(tb);
+$('fair').textContent=`A fair warning: the careful rule is close, and with only ${D.count} databases joinfind's lead of ${(j.f1-r.f1).toFixed(2)} may be luck. When nobody declared the keys either, joinfind gets ${h.joinfind.f1.toFixed(2)} and the rule ${h['careful rule, values checked'].f1.toFixed(2)}. On names alone, the rule is just as good.`;
+</script></body></html>
