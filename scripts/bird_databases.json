@@ -1,0 +1,53 @@
+{
+ "fit": [
+  "address",
+  "beer_factory",
+  "books",
+  "car_retails",
+  "disney",
+  "food_inspection",
+  "genes",
+  "hockey",
+  "law_episode",
+  "legislator",
+  "movie",
+  "movies_4",
+  "regional_sales",
+  "restaurant",
+  "shipping",
+  "university",
+  "world"
+ ],
+ "test": [
+  "app_store",
+  "book_publishing_company",
+  "cars",
+  "citeseer",
+  "computer_student",
+  "cookbook",
+  "craftbeer",
+  "cs_semester",
+  "european_football_1",
+  "human_resources",
+  "ice_hockey_draft",
+  "mental_health_survey",
+  "mondial_geo",
+  "music_tracker",
+  "olympics",
+  "retail_world",
+  "shakespeare",
+  "shooting",
+  "soccer_2016",
+  "student_loan",
+  "superstore",
+  "trains",
+  "video_games"
+ ],
+ "left out": [
+  "movie_3",
+  "professional_basketball",
+  "retail_complains",
+  "simpson_episodes"
+ ],
+ "no declared links": []
+}
